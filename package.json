@@ -1,0 +1,8 @@
+{
+  "name": "bazi-paipan",
+  "version": "1.0.0",
+  "description": "开源八字排盘与流年推演：单页 Web App，无需后端",
+  "license": "MIT",
+  "scripts": { "test": "node test/engine.test.js", "start": "npx serve ." },
+  "devDependencies": { "lunar-javascript": "1.7.8" }
+}

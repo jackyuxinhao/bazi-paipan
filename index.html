@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>八字排盘</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;900&family=ZCOOL+XiaoWei&display=swap" rel="stylesheet">
+<style>
+/* 版式：左侧竖排书脊（刊名与目录）＋ 输入栏 ＋ 正文。四柱以碑体大字为主角，朱印只用于日主。 */
+:root {
+  --paper: #e9eeea; --card: #f7f9f6; --ink: #17262a; --muted: #5a6a6b; --line: #c6d0ca;
+  --accent: #1d5466; --accent-ink: #f7f9f6; --seal: #b5301f;
+  --mu: #2c7a55; --huo: #bf3b28; --tu: #96691a; --jin: #66727d; --shui: #285c9c;
+  --k5: #1f7a5a; --k4: #74ad90; --k3: #a3aeab; --k2: #cf9a3c; --k1: #bf3b28;
+  --display: "ZCOOL XiaoWei", "STZhongsong", "Songti SC", "SimSun", serif;
+  --body: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "SimSun", serif;
+  --r: 3px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --paper: #0f1719; --card: #162023; --ink: #e2e9e4; --muted: #92a2a1; --line: #2b393c;
+    --accent: #7fc4d6; --accent-ink: #0d1719; --seal: #e25a43;
+    --mu: #62b98c; --huo: #ee7660; --tu: #d6a650; --jin: #aab4be; --shui: #74a9ea;
+    --k5: #4fb089; --k4: #3f7d64; --k3: #55625f; --k2: #c9963c; --k1: #e25a43;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #0f1719; --card: #162023; --ink: #e2e9e4; --muted: #92a2a1; --line: #2b393c;
+  --accent: #7fc4d6; --accent-ink: #0d1719; --seal: #e25a43;
+  --mu: #62b98c; --huo: #ee7660; --tu: #d6a650; --jin: #aab4be; --shui: #74a9ea;
+  --k5: #4fb089; --k4: #3f7d64; --k3: #55625f; --k2: #c9963c; --k1: #e25a43;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; }
+body { background: var(--paper); color: var(--ink); font-family: var(--body); font-size: 15px; line-height: 1.7; font-variant-numeric: tabular-nums; -webkit-text-size-adjust: 100%; }
+h1, h2, h3, h4, p, ul, ol, dl, dd { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+h2, h3 { text-wrap: balance; }
+
+.app { display: grid; grid-template-columns: 76px 340px minmax(0, 1fr); min-height: 100%; max-width: 1480px; margin: 0 auto; }
+
+/* 书脊 */
+.spine { border-right: 1px solid var(--line); padding: 28px 0 20px; display: flex; flex-direction: column; align-items: center; gap: 28px; position: sticky; top: 0; height: 100vh; }
+.spine h1 { writing-mode: vertical-rl; font-family: var(--display); font-weight: 400; font-size: 34px; letter-spacing: .22em; line-height: 1; }
+.spine nav { display: flex; flex-direction: column; gap: 6px; }
+.spine nav a { writing-mode: vertical-rl; text-decoration: none; color: var(--muted); padding: 12px 8px; letter-spacing: .3em; border-radius: var(--r); font-size: 14px; border: 1px solid transparent; }
+.spine nav a:hover { color: var(--ink); border-color: var(--line); }
+.spine nav a[aria-current="page"] { background: var(--ink); color: var(--paper); }
+.spine .colophon { margin-top: auto; writing-mode: vertical-rl; font-size: 11px; color: var(--muted); letter-spacing: .2em; }
+
+/* 输入栏 */
+.side { border-right: 1px solid var(--line); padding: 28px 22px 40px; display: flex; flex-direction: column; gap: 26px; }
+.side h2 { font-family: var(--display); font-weight: 400; font-size: 20px; letter-spacing: .12em; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.side h2 small { font-family: var(--body); font-size: 12px; color: var(--muted); letter-spacing: 0; }
+form { display: flex; flex-direction: column; gap: 14px; }
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; border: 1px solid var(--ink); border-radius: var(--r); overflow: hidden; }
+.seg label { text-align: center; padding: 6px 4px; cursor: pointer; font-size: 14px; position: relative; }
+.seg input { position: absolute; opacity: 0; inset: 0; cursor: pointer; margin: 0; }
+.seg label:has(input:checked) { background: var(--ink); color: var(--paper); }
+.seg label:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: -3px; }
+.field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.field > span, .lab { font-size: 12px; color: var(--muted); letter-spacing: .08em; }
+.row { display: grid; gap: 8px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.row.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.row.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+input[type="number"], input[type="text"], select { width: 100%; min-width: 0; background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 7px 8px; height: 38px; }
+input:hover, select:hover { border-color: var(--muted); }
+.check { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; line-height: 1.5; }
+.check input { margin-top: 4px; accent-color: var(--accent); }
+details { border-top: 1px dashed var(--line); padding-top: 10px; }
+details summary { cursor: pointer; font-size: 13px; color: var(--muted); }
+details[open] summary { margin-bottom: 12px; color: var(--ink); }
+details .inner { display: flex; flex-direction: column; gap: 12px; }
+.hint { font-size: 12px; color: var(--muted); line-height: 1.55; }
+.err { font-size: 13px; color: var(--seal); min-height: 0; }
+.btn { border: 1px solid var(--ink); background: transparent; border-radius: var(--r); padding: 8px 14px; height: 40px; letter-spacing: .1em; }
+.btn:hover { background: var(--ink); color: var(--paper); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; letter-spacing: .3em; }
+.btn.primary:hover { filter: brightness(1.12); }
+.btn.small { height: 30px; padding: 2px 10px; font-size: 13px; letter-spacing: .05em; }
+.actions { display: grid; grid-template-columns: 1.4fr 1fr; gap: 8px; }
+.cands { display: flex; flex-direction: column; gap: 6px; }
+.cands label { display: flex; gap: 8px; align-items: center; font-size: 13px; padding: 5px 8px; border: 1px solid var(--line); border-radius: var(--r); cursor: pointer; }
+.cands label:has(input:checked) { border-color: var(--ink); background: var(--card); }
+.cands input { accent-color: var(--accent); }
+
+/* 档案 */
+.profiles { display: flex; flex-direction: column; gap: 8px; }
+.profile { display: grid; grid-template-columns: minmax(0, 1fr) auto; border: 1px solid var(--line); border-radius: var(--r); background: var(--card); }
+.profile.on { border-color: var(--ink); box-shadow: inset 3px 0 0 var(--seal); }
+.profile .load { text-align: left; background: none; border: 0; padding: 8px 12px; min-width: 0; }
+.profile .load b { display: block; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.profile .load span { display: block; font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+.profile .del { background: none; border: 0; border-left: 1px solid var(--line); padding: 0 10px; color: var(--muted); font-size: 12px; }
+.profile .del:hover, .profile .del.sure { color: var(--seal); }
+.empty { font-size: 13px; color: var(--muted); border: 1px dashed var(--line); border-radius: var(--r); padding: 12px; }
+
+/* 正文 */
+main { padding: 28px clamp(16px, 3vw, 44px) 60px; min-width: 0; }
+.view { display: none; flex-direction: column; gap: 30px; }
+.view.on { display: flex; }
+.vh { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 10px 20px; border-bottom: 1px solid var(--ink); padding-bottom: 12px; }
+.vh h2 { font-family: var(--display); font-weight: 400; font-size: clamp(26px, 3.4vw, 38px); letter-spacing: .1em; line-height: 1.2; }
+.vh p { color: var(--muted); font-size: 13px; }
+.who { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; font-size: 13px; color: var(--muted); }
+.who b { color: var(--ink); font-weight: 600; }
+.pill { display: inline-block; font-size: 12px; line-height: 1.5; padding: 0 7px; border: 1px solid currentColor; border-radius: 99px; white-space: nowrap; }
+.pill.eg { color: var(--seal); }
+.block h3 { font-family: var(--display); font-weight: 400; font-size: 20px; letter-spacing: .14em; margin-bottom: 12px; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.block h3 small { font-family: var(--body); font-size: 12px; color: var(--muted); letter-spacing: 0; }
+.prose { max-width: 42em; }
+.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 30px 36px; }
+
+.meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 6px 24px; font-size: 13.5px; }
+.meta div { display: flex; gap: 10px; border-bottom: 1px dotted var(--line); padding: 3px 0; }
+.meta dt { color: var(--muted); flex: none; width: 4.5em; }
+
+/* 四柱 */
+.pillars { display: grid; grid-template-columns: 2.6em repeat(4, minmax(0, 1fr)); border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); }
+.pillars > div { padding: 7px 4px; text-align: center; border-bottom: 1px solid var(--line); min-width: 0; }
+.pillars > .rl { color: var(--muted); font-size: 12px; writing-mode: vertical-rl; letter-spacing: .25em; display: flex; align-items: center; justify-content: center; padding: 6px 0; border-right: 1px solid var(--line); }
+.pillars > .last { border-bottom: 0; }
+.pillars .ph b { display: block; font-family: var(--display); font-weight: 400; font-size: 18px; letter-spacing: .2em; }
+.pillars .ph span { font-size: 11.5px; color: var(--muted); display: block; line-height: 1.4; }
+.pillars .day { background: color-mix(in srgb, var(--card) 70%, transparent); }
+.glyph { font-family: var(--display); font-size: clamp(2.6rem, 9.5vw, 5.4rem); line-height: 1.12; position: relative; display: inline-block; }
+.glyph small { position: absolute; left: 100%; bottom: .5em; font-family: var(--body); font-size: 11px; line-height: 1; margin-left: 1px; opacity: .85; }
+.seal { position: absolute; right: 100%; top: .45em; margin-right: 2px; background: var(--seal); color: #fff; font-family: var(--display); font-size: 12px; line-height: 1.15; padding: 3px 2px; writing-mode: vertical-rl; letter-spacing: .1em; transform: rotate(-4deg); border-radius: 2px; }
+.mu { color: var(--mu); } .huo { color: var(--huo); } .tu { color: var(--tu); } .jin { color: var(--jin); } .shui { color: var(--shui); }
+.hide { display: flex; flex-direction: column; gap: 1px; font-size: 13px; line-height: 1.45; }
+.hide i { font-style: normal; color: var(--muted); font-size: 11.5px; margin-left: 3px; }
+@media (prefers-reduced-motion: no-preference) {
+  .fresh .glyph { animation: ink .7s cubic-bezier(.2, .7, .2, 1) backwards; }
+  .fresh .c1 .glyph { animation-delay: .07s; } .fresh .c2 .glyph { animation-delay: .14s; } .fresh .c3 .glyph { animation-delay: .21s; }
+  @keyframes ink { from { opacity: .25; filter: blur(5px); transform: translateY(6px); } }
+}
+
+/* 五行与强弱 */
+.bars { display: flex; flex-direction: column; gap: 9px; }
+.bar { display: grid; grid-template-columns: 1.6em minmax(0, 1fr) 7.5em; gap: 10px; align-items: center; font-size: 13px; }
+.bar b { font-family: var(--display); font-weight: 400; font-size: 20px; line-height: 1; }
+.bar .track { height: 12px; background: color-mix(in srgb, var(--line) 55%, transparent); border-radius: 1px; overflow: hidden; }
+.bar .fill { height: 100%; background: currentColor; }
+.bar span { color: var(--muted); text-align: right; white-space: nowrap; }
+.gauge { position: relative; height: 46px; margin: 4px 0 10px; }
+.gauge .zones { position: absolute; left: 0; right: 0; top: 16px; height: 10px; display: flex; }
+.gauge .zones i { border-right: 1px solid var(--paper); background: color-mix(in srgb, var(--line) 70%, transparent); }
+.gauge .zones i.mid { background: color-mix(in srgb, var(--accent) 35%, var(--line)); }
+.gauge .lbl { position: absolute; top: 28px; left: 0; right: 0; display: flex; font-size: 11px; color: var(--muted); }
+.gauge .lbl i { font-style: normal; text-align: center; }
+.gauge .mark { position: absolute; top: 0; transform: translateX(-50%); font-size: 11.5px; font-weight: 600; white-space: nowrap; line-height: 1; }
+.gauge .mark::after { content: ""; position: absolute; left: 50%; top: 13px; width: 2px; height: 16px; background: var(--seal); transform: translateX(-50%); }
+.notes li { font-size: 13.5px; padding: 3px 0 3px 1em; text-indent: -1em; }
+.notes li::before { content: "· "; color: var(--muted); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px 8px; }
+.chip { font-size: 13px; padding: 2px 9px; border: 1px solid var(--line); border-radius: var(--r); background: var(--card); line-height: 1.6; }
+.chip em { font-style: normal; color: var(--muted); font-size: 11.5px; margin-right: 5px; }
+.xi { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 8px 0; font-size: 13px; }
+.xi .w { font-family: var(--display); font-size: 19px; width: 1.7em; height: 1.7em; display: inline-grid; place-items: center; border: 1.5px solid currentColor; border-radius: 50%; line-height: 1; }
+.xi .w.yong { background: currentColor; }
+.xi .w.yong span { color: var(--card); }
+.xi .w.ji { border-style: dashed; opacity: .75; }
+.shensha li { display: grid; grid-template-columns: 5.5em 6.5em minmax(0, 1fr); gap: 8px; font-size: 13px; border-bottom: 1px dotted var(--line); padding: 4px 0; }
+.shensha li b { font-weight: 600; } .shensha li span { color: var(--muted); }
+
+/* 大运、年份条 */
+.scroller { overflow-x: auto; padding-bottom: 6px; }
+.dayun { display: flex; gap: 0; min-width: max-content; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink); }
+.dy { background: none; border: 0; border-right: 1px solid var(--line); padding: 8px 12px 9px; text-align: center; min-width: 78px; display: flex; flex-direction: column; gap: 1px; align-items: center; }
+.dy:last-child { border-right: 0; }
+.dy:hover { background: var(--card); }
+.dy.now { background: var(--ink); color: var(--paper); }
+.dy .a { font-size: 11.5px; opacity: .75; }
+.dy .g { font-family: var(--display); font-size: 26px; line-height: 1.25; }
+.dy .s { font-size: 12px; }
+.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--k3); vertical-align: middle; }
+.k5 { --kc: var(--k5); } .k4 { --kc: var(--k4); } .k3 { --kc: var(--k3); } .k2 { --kc: var(--k2); } .k1 { --kc: var(--k1); }
+.dot, .lv, .ybar i, .mbar i { background: var(--kc, var(--k3)); }
+.lv { display: inline-block; color: #fff; font-size: 12px; padding: 0 8px; border-radius: 2px; line-height: 1.7; letter-spacing: .1em; }
+.k3.lv, .k4.lv { color: #10201c; }
+
+.life { display: flex; gap: 10px; min-width: max-content; align-items: flex-end; padding-top: 24px; }
+.grp { display: flex; flex-direction: column; gap: 4px; }
+.grp .bars10 { display: flex; gap: 2px; align-items: flex-end; height: 150px; border-bottom: 1px solid var(--ink); background: linear-gradient(to top, transparent calc(60% - 1px), var(--line) calc(60% - 1px), var(--line) 60%, transparent 60%); }
+.ybar { width: 11px; height: 100%; display: flex; align-items: flex-end; background: none; border: 0; padding: 0; position: relative; }
+.ybar i { display: block; width: 100%; border-radius: 1px 1px 0 0; }
+.ybar:hover i, .ybar.sel i { outline: 2px solid var(--ink); outline-offset: 1px; }
+.ybar.cur::after { content: "今"; position: absolute; left: 50%; top: -4px; transform: translate(-50%, -100%); font-size: 11px; color: var(--seal); font-weight: 600; }
+.ybar.cur::before { content: ""; position: absolute; left: 50%; top: -2px; bottom: 0; border-left: 1px dashed var(--seal); }
+.grp .gl { font-size: 11.5px; color: var(--muted); line-height: 1.35; white-space: nowrap; }
+.grp .gl b { font-family: var(--display); font-weight: 400; font-size: 16px; color: var(--ink); margin-right: 4px; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--muted); align-items: center; }
+.legend .dot { margin-right: 4px; }
+
+.ylist { display: flex; flex-direction: column; }
+.yrow { display: grid; grid-template-columns: 3.2em 2.6em 3.2em 2.4em minmax(0, 1fr); gap: 8px; align-items: baseline; text-align: left; background: none; border: 0; border-bottom: 1px dotted var(--line); padding: 6px 4px; width: 100%; }
+.yrow:hover { background: var(--card); }
+.yrow .y { font-weight: 600; } .yrow .g { font-family: var(--display); font-size: 17px; line-height: 1.2; }
+.yrow .a, .yrow .t { font-size: 12.5px; color: var(--muted); }
+.yrow .sc { font-weight: 600; text-align: right; color: var(--kc); }
+.ychips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.ychip { background: var(--card); border: 1px solid var(--line); border-left: 3px solid var(--kc, var(--k3)); border-radius: var(--r); padding: 3px 9px 4px; text-align: left; line-height: 1.35; }
+.ychip:hover { border-color: var(--ink); border-left-color: var(--kc); }
+.ychip b { font-weight: 600; font-size: 13.5px; } .ychip b span { font-family: var(--display); font-weight: 400; margin-left: 4px; }
+.ychip small { display: block; font-size: 11.5px; color: var(--muted); }
+
+/* 专题 */
+.topics { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 0 40px; }
+.topic { border-top: 1px solid var(--ink); padding: 16px 0 28px; display: flex; flex-direction: column; gap: 10px; }
+.topic h3 { font-family: var(--display); font-weight: 400; font-size: 24px; letter-spacing: .14em; }
+.topic .lead { font-weight: 600; }
+.topic .yt { font-size: 12px; color: var(--muted); letter-spacing: .08em; margin-top: 6px; }
+.topic .none { font-size: 13px; color: var(--muted); }
+.topic .note { font-size: 12px; color: var(--muted); }
+
+/* 流年 */
+.stepper { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.stepper input { width: 6.2em; text-align: center; font-weight: 600; }
+.ln-top { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 20px 34px; align-items: center; }
+.ln-gz { font-family: var(--display); font-size: clamp(4rem, 12vw, 7rem); line-height: 1; letter-spacing: .04em; white-space: nowrap; }
+.ln-sum { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.ln-score { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.ln-score b { font-size: 44px; line-height: 1; font-weight: 900; color: var(--kc); }
+.ln-score span { font-size: 12.5px; color: var(--muted); }
+.ln-score .lv { color: #fff; font-size: 13px; }
+.ln-score .lv.k3, .ln-score .lv.k4 { color: #10201c; }
+.meter { height: 8px; background: color-mix(in srgb, var(--line) 60%, transparent); position: relative; max-width: 420px; }
+.meter i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--kc); }
+.meter::after { content: ""; position: absolute; left: 60%; top: -3px; bottom: -3px; border-left: 1px solid var(--ink); }
+.decade { display: flex; gap: 4px; min-width: max-content; }
+.dec { background: var(--card); border: 1px solid var(--line); border-bottom: 3px solid var(--kc, var(--k3)); border-radius: var(--r); padding: 4px 8px; text-align: center; line-height: 1.3; min-width: 56px; }
+.dec:hover { border-color: var(--ink); border-bottom-color: var(--kc); }
+.dec.sel { background: var(--ink); color: var(--paper); border-color: var(--ink); border-bottom-color: var(--kc); }
+.dec b { display: block; font-size: 13px; } .dec span { font-family: var(--display); font-size: 17px; }
+.factors li { display: grid; grid-template-columns: minmax(0, 1fr) 120px 3.2em; gap: 10px; align-items: center; font-size: 13.5px; padding: 4px 0; border-bottom: 1px dotted var(--line); }
+.div { height: 10px; position: relative; background: linear-gradient(to right, transparent calc(50% - .5px), var(--muted) calc(50% - .5px), var(--muted) calc(50% + .5px), transparent calc(50% + .5px)); }
+.div i { position: absolute; top: 1px; bottom: 1px; }
+.div i.pos { left: 50%; background: var(--k5); } .div i.neg { right: 50%; background: var(--k1); }
+.factors .v { text-align: right; font-weight: 600; }
+.rels li { display: grid; grid-template-columns: 3.4em minmax(0, 1fr); gap: 10px; font-size: 13.5px; padding: 4px 0; border-bottom: 1px dotted var(--line); align-items: baseline; }
+.secs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 0 36px; }
+.sec { border-top: 1px solid var(--line); padding: 12px 0 16px; }
+.sec h4 { font-family: var(--display); font-weight: 400; font-size: 18px; letter-spacing: .14em; margin-bottom: 4px; }
+.sec p { font-size: 14px; }
+.months { width: 100%; border-collapse: collapse; font-size: 13.5px; min-width: 520px; }
+.months th { text-align: left; font-weight: 400; color: var(--muted); font-size: 12px; padding: 4px 8px 4px 0; border-bottom: 1px solid var(--ink); white-space: nowrap; }
+.months td { padding: 5px 8px 5px 0; border-bottom: 1px dotted var(--line); white-space: nowrap; }
+.months .g { font-family: var(--display); font-size: 17px; }
+.mbar { display: inline-block; width: 120px; height: 8px; background: color-mix(in srgb, var(--line) 60%, transparent); vertical-align: middle; margin-right: 8px; }
+.mbar i { display: block; height: 100%; }
+.foot { margin-top: 44px; border-top: 1px solid var(--line); padding-top: 14px; font-size: 12px; color: var(--muted); max-width: 60em; }
+.foot a { color: inherit; }
+.toast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); background: var(--ink); color: var(--paper); padding: 8px 16px; border-radius: var(--r); font-size: 13px; opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 5; max-width: calc(100% - 32px); }
+.toast.on { opacity: 1; }
+
+@media (max-width: 1080px) {
+  .app { grid-template-columns: 300px minmax(0, 1fr); }
+  .spine { grid-column: 1 / -1; position: static; height: auto; flex-direction: row; flex-wrap: wrap; padding: 14px 20px; border-right: 0; border-bottom: 1px solid var(--line); gap: 10px 24px; justify-content: space-between; }
+  .spine h1 { writing-mode: horizontal-tb; font-size: 28px; }
+  .spine nav { flex-direction: row; }
+  .spine nav a { writing-mode: horizontal-tb; padding: 4px 12px; letter-spacing: .15em; }
+  .spine .colophon { display: none; }
+  .side { padding: 22px 18px 30px; }
+}
+@media (max-width: 760px) {
+  .app { grid-template-columns: minmax(0, 1fr); }
+  .side { border-right: 0; border-bottom: 1px solid var(--line); padding: 20px 16px 26px; }
+  .spine { padding: 12px 16px; }
+  .spine nav { width: 100%; overflow-x: auto; }
+  .spine nav a { white-space: nowrap; padding: 4px 10px; }
+  main { padding: 22px 16px 48px; }
+  .ln-top { grid-template-columns: minmax(0, 1fr); }
+  .bar { grid-template-columns: 1.6em minmax(0, 1fr) 6.6em; }
+  .shensha li { grid-template-columns: 5em minmax(0, 1fr); } .shensha li span { grid-column: 1 / -1; }
+  .factors li { grid-template-columns: minmax(0, 1fr) 70px 3em; }
+  .glyph small { display: none; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="spine">
+    <h1>八字排盘</h1>
+    <nav aria-label="栏目">
+      <a href="#pan">命盘</a>
+      <a href="#jiedu">专题解读</a>
+      <a href="#nianfen">年份总览</a>
+      <a href="#liunian">流年详解</a>
+    </nav>
+    <span class="colophon">开源 · MIT</span>
+  </header>
+
+  <aside class="side">
+    <section>
+      <h2>起盘</h2>
+      <form id="f" novalidate>
+        <div class="seg" role="radiogroup" aria-label="输入方式">
+          <label><input type="radio" name="mode" id="mode-time" value="time" checked>出生时间</label>
+          <label><input type="radio" name="mode" id="mode-pillars" value="pillars">直接输入四柱</label>
+        </div>
+
+        <div id="box-time" style="display:contents">
+          <div class="seg" role="radiogroup" aria-label="历法">
+            <label><input type="radio" name="cal" id="cal-solar" value="solar" checked>公历</label>
+            <label><input type="radio" name="cal" id="cal-lunar" value="lunar">农历</label>
+          </div>
+          <div class="row">
+            <label class="field"><span>年</span><input type="number" id="in-y" min="1900" max="2100" inputmode="numeric"></label>
+            <label class="field"><span>月</span><select id="in-m"></select></label>
+            <label class="field"><span>日</span><select id="in-d"></select></label>
+          </div>
+          <p class="hint" id="dst-flag" hidden>这一天处于中国大陆夏令时期间。若出生证上的时间是夏令时，请在下方「时间校正」中勾选减去 1 小时。</p>
+          <label class="check" id="leap-wrap" hidden><input type="checkbox" id="in-leap"><span id="leap-text">闰月</span></label>
+          <div class="row two">
+            <label class="field"><span>时（0–23）</span><select id="in-h"></select></label>
+            <label class="field"><span>分</span><select id="in-min"></select></label>
+          </div>
+        </div>
+
+        <div id="box-pillars" style="display:none">
+          <div class="row four">
+            <label class="field"><span>年柱</span><select id="p-y"></select></label>
+            <label class="field"><span>月柱</span><select id="p-m"></select></label>
+            <label class="field"><span>日柱</span><select id="p-d"></select></label>
+            <label class="field"><span>时柱</span><select id="p-t"></select></label>
+          </div>
+          <p class="hint" style="margin:10px 0 6px">同一组四柱每 60 年左右重现一次。大运和流年取决于具体年份，请选定出生时间：</p>
+          <div class="cands" id="cands"></div>
+        </div>
+
+        <div class="row two">
+          <div class="field"><span>性别（决定大运顺逆）</span>
+            <div class="seg" role="radiogroup" aria-label="性别">
+              <label><input type="radio" name="gender" id="g-m" value="1" checked>男</label>
+              <label><input type="radio" name="gender" id="g-f" value="0">女</label>
+            </div>
+          </div>
+          <label class="field"><span>称呼（可空）</span><input type="text" id="in-name" maxlength="20" autocomplete="off"></label>
+        </div>
+
+        <details id="adv">
+          <summary>时间校正：真太阳时、夏令时、晚子时</summary>
+          <div class="inner">
+            <div class="row two">
+              <label class="field"><span>出生地</span><select id="in-city"></select></label>
+              <label class="field"><span>东经（度）</span><input type="number" id="in-lon" step="0.01" min="60" max="140" placeholder="不校正"></label>
+            </div>
+            <p class="hint">填写经度后，按「北京时间 +（经度 − 120°）× 4 分 + 均时差」换算为真太阳时再起盘。留空则直接用钟表时间。</p>
+            <label class="check"><input type="checkbox" id="in-dst"><span>出生时间是夏令时，起盘前减去 1 小时<br><span class="hint" id="dst-hint"></span></span></label>
+            <label class="field"><span>23:00–23:59 出生（晚子时）的日柱</span>
+              <select id="in-sect"><option value="2">仍算当天</option><option value="1">算作次日</option></select>
+            </label>
+          </div>
+        </details>
+
+        <p class="err" id="err" role="alert"></p>
+        <div class="actions">
+          <button class="btn primary" type="submit">排盘</button>
+          <button class="btn" type="button" id="save">存入档案</button>
+        </div>
+      </form>
+    </section>
+
+    <section>
+      <h2>档案 <small id="sync">保存在本浏览器</small></h2>
+      <div class="profiles" id="profiles"></div>
+    </section>
+  </aside>
+
+  <main id="main">
+    <section class="view" id="view-pan"></section>
+    <section class="view" id="view-jiedu"></section>
+    <section class="view" id="view-nianfen"></section>
+    <section class="view" id="view-liunian"></section>
+    <p class="foot">本程序按传统子平法的公开规则做程式化推演：历法与起运由 lunar-javascript 计算，五行权重、强弱阈值与流年计分规则写在 bazi-engine.js 顶部，可自行审阅修改。结果属于传统文化与娱乐参考，不是对未来的预测，也不构成医疗、投资、法律或人生重大决定的依据。流年以立春为界。</p>
+  </main>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="vendor/lunar.js"></script>
+<script src="bazi-engine.js"></script>
+<script>
+(function () {
+  'use strict';
+  var E = window.BaziEngine;
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var WXC = { 木: 'mu', 火: 'huo', 土: 'tu', 金: 'jin', 水: 'shui' };
+  var NOW_YEAR = new Date().getFullYear();
+  var VIEWS = ['pan', 'jiedu', 'nianfen', 'liunian'];
+  var LM = ['正', '二', '三', '四', '五', '六', '七', '八', '九', '十', '冬', '腊'];
+  var CITIES = [['', '不校正'], [116.41, '北京'], [121.47, '上海'], [113.26, '广州'], [114.06, '深圳'], [114.17, '香港'], [113.54, '澳门'], [121.56, '台北'], [117.2, '天津'], [106.55, '重庆'], [104.07, '成都'], [114.31, '武汉'], [108.94, '西安'], [118.8, '南京'], [120.16, '杭州'], [120.59, '苏州'], [113.63, '郑州'], [112.94, '长沙'], [123.43, '沈阳'], [126.53, '哈尔滨'], [125.32, '长春'], [117.0, '济南'], [120.38, '青岛'], [117.23, '合肥'], [119.3, '福州'], [118.09, '厦门'], [115.86, '南昌'], [102.83, '昆明'], [106.63, '贵阳'], [108.37, '南宁'], [110.2, '海口'], [112.55, '太原'], [114.51, '石家庄'], [103.83, '兰州'], [101.78, '西宁'], [106.23, '银川'], [111.75, '呼和浩特'], [87.62, '乌鲁木齐'], [91.11, '拉萨']];
+  var EXAMPLE = { mode: 'time', cal: 'solar', y: 1990, m: 5, d: 15, leap: false, hour: 14, minute: 30, gender: 1, sect: 2, lon: '', dst: false, name: '示例命盘', example: true };
+  var S = { input: null, chart: null, topics: null, year: NOW_YEAR, profiles: [], activeId: null, fresh: false };
+
+  /* ───────── 存储：本机 localStorage；在 Claude 中打开且已登录时，同步到个人私有数据区 ───────── */
+  var Store = {
+    ref: null, writing: Promise.resolve(),
+    local: function (k, v) { try { if (v === undefined) return JSON.parse(localStorage.getItem(k) || 'null'); localStorage.setItem(k, JSON.stringify(v)); } catch (e) { return null; } },
+    init: function () {
+      S.profiles = clean(Store.local('bazi.profiles'));
+      if (!(window.claude && typeof window.claude.use === 'function')) return;
+      Promise.all([window.claude.use('db'), window.claude.use('user')]).then(function (r) {
+        var db = r[0], user = r[1];
+        if (!db || !user) return null;
+        return Promise.resolve(user.id()).then(function (uid) {
+          if (!uid) return null;
+          Store.ref = db.doc('data/users/' + uid + '/profiles');
+          return Store.ref.get();
+        });
+      }).then(function (snap) {
+        if (!Store.ref) return;
+        if (snap && snap.exists) {
+          var body = snap.data() || {}, cloud = clean(body.list), at = body.updatedAt || 0, ids = {};
+          cloud.forEach(function (p) { ids[p.id] = 1; });
+          S.profiles = cloud.concat(S.profiles.filter(function (p) { return !ids[p.id] && p.savedAt > at; }));
+          Store.local('bazi.profiles', S.profiles);
+          renderProfiles();
+        }
+        setSync('已同步到你的 Claude 账户');
+      }).catch(function () { Store.ref = null; });
+    },
+    save: function () {
+      Store.local('bazi.profiles', S.profiles);
+      if (!Store.ref) return;
+      var body = { list: JSON.parse(JSON.stringify(S.profiles)), updatedAt: Date.now() }, ref = Store.ref;
+      Store.writing = Store.writing.then(function () { return ref.set(body); }).then(function () { setSync('已同步到你的 Claude 账户'); }, function () { setSync('云端写入失败，已存在本浏览器'); });
+    }
+  };
+  function clean(list) { return Array.isArray(list) ? list.filter(function (p) { return p && p.id && p.input && typeof p.input.y === 'number'; }) : []; }
+  function setSync(t) { $('#sync').textContent = t; }
+  function toast(t) { var el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(function () { el.classList.remove('on'); }, 2200); }
+
+  /* ───────── 表单 ───────── */
+  function opt(v, t, sel) { return '<option value="' + esc(v) + '"' + (sel ? ' selected' : '') + '>' + esc(t) + '</option>'; }
+  function lunarDay(d) { var a = '初十廿三', b = '一二三四五六七八九十'; return d === 10 ? '初十' : d === 20 ? '二十' : d === 30 ? '三十' : a[Math.floor((d - 1) / 10)] + b[(d - 1) % 10]; }
+  function cal() { return $('#cal-lunar').checked ? 'lunar' : 'solar'; }
+  function mode() { return $('#mode-pillars').checked ? 'pillars' : 'time'; }
+  function fillMonthDay(keepM, keepD) {
+    var y = +$('#in-y').value || 2000, lunar = cal() === 'lunar', m = keepM || +$('#in-m').value || 1, d = keepD || +$('#in-d').value || 1, h = '';
+    for (var i = 1; i <= 12; i++) h += opt(i, lunar ? LM[i - 1] + '月' : i + ' 月', i === m);
+    $('#in-m').innerHTML = h;
+    var days = 31, leapWrap = $('#leap-wrap');
+    if (lunar && y >= 1900 && y <= 2100) {
+      var info = E.lunarInfo(y), hasLeap = info.leap === m;
+      leapWrap.hidden = !hasLeap; if (!hasLeap) $('#in-leap').checked = false;
+      $('#leap-text').textContent = y + ' 年有闰' + LM[m - 1] + '月，出生在闰月请勾选';
+      days = info.days(m, hasLeap && $('#in-leap').checked);
+    } else { leapWrap.hidden = true; $('#in-leap').checked = false; if (!lunar) days = new Date(y, m, 0).getDate(); }
+    d = Math.min(d, days); h = '';
+    for (i = 1; i <= days; i++) h += opt(i, lunar ? lunarDay(i) : i + ' 日', i === d);
+    $('#in-d').innerHTML = h;
+    dstHint();
+  }
+  function dstHint() {
+    var on = cal() === 'solar' && E.chinaDST(+$('#in-y').value, +$('#in-m').value, +$('#in-d').value);
+    $('#dst-flag').hidden = !on;
+    $('#dst-hint').textContent = '中国大陆仅 1986–1991 年夏季实行过夏令时。';
+  }
+  function fillPillarSelects(p) {
+    p = p || [$('#p-y').value || '甲子', $('#p-m').value, $('#p-d').value || '甲子', $('#p-t').value];
+    var mo = E.monthOptions(p[0][0]), ho = E.hourOptions(p[2][0]);
+    if (mo.indexOf(p[1]) < 0) p[1] = mo.filter(function (g) { return p[1] && g[1] === p[1][1]; })[0] || mo[0];
+    if (ho.indexOf(p[3]) < 0) p[3] = ho.filter(function (g) { return p[3] && g[1] === p[3][1]; })[0] || ho[0];
+    $('#p-y').innerHTML = E.JIAZI.map(function (g) { return opt(g, g, g === p[0]); }).join('');
+    $('#p-m').innerHTML = mo.map(function (g) { return opt(g, g, g === p[1]); }).join('');
+    $('#p-d').innerHTML = E.JIAZI.map(function (g) { return opt(g, g, g === p[2]); }).join('');
+    $('#p-t').innerHTML = ho.map(function (g) { return opt(g, g, g === p[3]); }).join('');
+    fillCands();
+  }
+  var CANDS = [];
+  function fillCands(prefer) {
+    CANDS = E.fromPillars($('#p-y').value, $('#p-m').value, $('#p-d').value, $('#p-t').value, +$('#in-sect').value);
+    var box = $('#cands');
+    if (!CANDS.length) { box.innerHTML = '<p class="err">1900–2100 年间没有这组四柱，请检查月柱与日柱。</p>'; return; }
+    var pick = -1;
+    CANDS.forEach(function (c, i) { if (prefer && c.text === prefer) pick = i; });
+    if (pick < 0) CANDS.forEach(function (c, i) { if (c.y <= NOW_YEAR) pick = i; });
+    if (pick < 0) pick = 0;
+    box.innerHTML = CANDS.map(function (c, i) { return '<label><input type="radio" name="cand" value="' + i + '"' + (i === pick ? ' checked' : '') + '>公历 ' + esc(c.text) + '</label>'; }).join('');
+  }
+  function showMode() {
+    var p = mode() === 'pillars';
+    $('#box-time').style.display = p ? 'none' : 'contents';
+    $('#box-pillars').style.display = p ? 'block' : 'none';
+    if (p && !$('#p-y').options.length) fillPillarSelects(S.chart ? S.chart.gz.slice() : null);
+  }
+  function fillForm(inp) {
+    $('#mode-' + (inp.mode === 'pillars' ? 'pillars' : 'time')).checked = true;
+    $('#cal-' + (inp.cal === 'lunar' && inp.mode !== 'pillars' ? 'lunar' : 'solar')).checked = true;
+    $('#in-y').value = inp.y; $('#in-leap').checked = !!inp.leap;
+    fillMonthDay(inp.m, inp.d);
+    if (inp.leap) { $('#in-leap').checked = true; fillMonthDay(inp.m, inp.d); }
+    $('#in-h').value = inp.hour; $('#in-min').value = inp.minute || 0;
+    $('#g-' + (inp.gender === 0 ? 'f' : 'm')).checked = true;
+    $('#in-name').value = inp.example ? '' : (inp.name || '');
+    $('#in-lon').value = inp.lon === '' || inp.lon == null ? '' : inp.lon; $('#in-city').value = '';
+    $('#in-dst').checked = !!inp.dst; $('#in-sect').value = inp.sect === 1 ? '1' : '2';
+    if (inp.mode === 'pillars' && inp.pillars) { fillPillarSelects(inp.pillars.slice()); fillCands(inp.candText); }
+    showMode(); $('#err').textContent = '';
+  }
+  function readForm() {
+    var inp = { mode: mode(), gender: $('#g-f').checked ? 0 : 1, sect: +$('#in-sect').value, name: $('#in-name').value.trim() };
+    if (inp.mode === 'pillars') {
+      if (!CANDS.length) throw new Error('这组四柱在 1900–2100 年间不存在，请调整后再排盘。');
+      var r = $('input[name="cand"]:checked'), c = CANDS[r ? +r.value : 0];
+      inp.cal = 'solar'; inp.y = c.y; inp.m = c.m; inp.d = c.d; inp.hour = c.hour; inp.minute = c.minute; inp.leap = false; inp.lon = ''; inp.dst = false;
+      inp.pillars = [$('#p-y').value, $('#p-m').value, $('#p-d').value, $('#p-t').value]; inp.candText = c.text;
+      return inp;
+    }
+    inp.cal = cal(); inp.y = +$('#in-y').value; inp.m = +$('#in-m').value; inp.d = +$('#in-d').value; inp.leap = $('#in-leap').checked;
+    inp.hour = +$('#in-h').value; inp.minute = +$('#in-min').value;
+    var lon = $('#in-lon').value.trim(); inp.lon = lon === '' ? '' : +lon; inp.dst = $('#in-dst').checked;
+    if (!(inp.y >= 1900 && inp.y <= 2100) || inp.y !== Math.floor(inp.y)) throw new Error('年份请填 1900 到 2100 之间的整数。');
+    if (inp.lon !== '' && !(inp.lon >= 60 && inp.lon <= 140)) throw new Error('经度请填 60 到 140 之间的东经度数，或留空不校正。');
+    return inp;
+  }
+
+  /* ───────── 计算 ───────── */
+  function run(inp, opts) {
+    var chart = E.compute(inp);
+    S.input = inp; S.chart = chart; S.topics = E.topics(chart, NOW_YEAR);
+    S.year = Math.min(Math.max(NOW_YEAR, chart.birthYear), chart.birthYear + 89);
+    S.fresh = true;
+    if (!(opts && opts.keepActive)) S.activeId = null;
+    if (!inp.example) Store.local('bazi.last', inp);
+    renderAll();
+  }
+  function label(inp) { return inp.example ? '示例命盘' : (inp.name || '未命名'); }
+  function inputLine(inp) {
+    if (inp.mode === 'pillars') return '四柱 ' + inp.pillars.join(' ') + '（取 ' + inp.candText + '）';
+    return (inp.cal === 'lunar' ? '农历 ' + inp.y + ' 年' + (inp.leap ? '闰' : '') + LM[inp.m - 1] + '月' + lunarDay(inp.d) : '公历 ' + inp.y + '-' + pad(inp.m) + '-' + pad(inp.d)) + ' ' + pad(inp.hour) + ':' + pad(inp.minute || 0);
+  }
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+
+  /* ───────── 渲染 ───────── */
+  function who() {
+    var c = S.chart, inp = S.input;
+    return '<div class="who">' + (inp.example ? '<span class="pill eg">示例</span>' : '') + '<b>' + esc(label(inp)) + '</b><span>' + (c.gender ? '乾造（男）' : '坤造（女）') + '</span><span>' + esc(c.gz.join(' ')) + '</span></div>';
+  }
+  function wxSpan(ch, w, cls) { return '<span class="' + WXC[w] + (cls ? ' ' + cls : '') + '">' + ch + '</span>'; }
+  function yearBtn(o, cls) { return '<button type="button" class="ychip k' + o.k + '" data-year="' + o.year + '"><b>' + o.year + '<span>' + o.gz + '</span></b><small>' + o.age + ' 岁 · ' + o.score + (o.tag ? ' · ' + esc(o.tag) : '') + '</small></button>'; }
+
+  function renderPan() {
+    var c = S.chart, P = c.pillars, h = '';
+    h += '<div class="vh"><div><h2>命盘</h2>' + who() + '</div><button type="button" class="btn small" id="copy">复制排盘文字</button></div>';
+    h += '<dl class="meta">' +
+      '<div><dt>公历</dt><dd>' + esc(c.clock) + (c.adjusted ? '（校正后 ' + esc(c.adjusted) + '）' : '') + '</dd></div>' +
+      '<div><dt>农历</dt><dd>' + esc(c.lunar) + '　属' + esc(c.shengxiao) + '</dd></div>' +
+      '<div><dt>节气</dt><dd>' + esc(c.extras.prevJie) + ' 之后</dd></div>' +
+      '<div><dt>下一节</dt><dd>' + esc(c.extras.nextJie) + '</dd></div>' +
+      (c.adjNotes.length ? '<div><dt>校正</dt><dd>' + esc(c.adjNotes.join('；')) + '</dd></div>' : '') +
+      '<div><dt>胎元命宫</dt><dd>胎元 ' + c.extras.taiyuan + '　命宫 ' + c.extras.minggong + '　身宫 ' + c.extras.shengong + '</dd></div></dl>';
+    var row = function (lab, fn, last) { return '<div class="rl' + (last ? ' last' : '') + '">' + lab + '</div>' + P.map(function (p, i) { return '<div class="c' + i + (i === 2 ? ' day' : '') + (last ? ' last' : '') + '">' + fn(p, i) + '</div>'; }).join(''); };
+    h += '<div class="pillars' + (S.fresh ? ' fresh' : '') + '">' +
+      row('', function (p) { return '<div class="ph"><b>' + p.name + '</b><span>' + p.gong + '</span></div>'; }) +
+      row('十神', function (p) { return p.ss; }) +
+      row('天干', function (p, i) { return '<span class="glyph ' + WXC[p.ganWx] + '">' + (i === 2 ? '<span class="seal">日主</span>' : '') + p.gan + '<small>' + p.ganWx + '</small></span>'; }) +
+      row('地支', function (p) { return '<span class="glyph ' + WXC[p.zhiWx] + '">' + p.zhi + '<small>' + p.zhiWx + '</small></span>'; }) +
+      row('藏干', function (p) { return '<div class="hide">' + p.hide.map(function (x) { return '<span>' + wxSpan(x.gan, x.wx) + '<i>' + x.ss + '</i></span>'; }).join('') + '</div>'; }) +
+      row('纳音', function (p) { return p.nayin; }) +
+      row('地势', function (p) { return p.dishi; }) +
+      row('空亡', function (p) { return p.xunkong; }, true) + '</div>';
+
+    var st = c.strength, zones = [25, 13, 10, 12, 40], zl = ['身弱', '偏弱', '中和', '偏强', '身强'];
+    h += '<div class="cols"><div class="block"><h3>五行力量 <small>天干各 10 分，地支按藏干分配，月令加权</small></h3><div class="bars">' +
+      c.wx.map(function (w) { return '<div class="bar ' + WXC[w.wx] + '"><b>' + w.wx + '</b><div class="track"><div class="fill" style="width:' + w.pct + '%"></div></div><span>' + w.pct + '% · ' + w.count + ' 字 · ' + w.cls + '</span></div>'; }).join('') + '</div></div>';
+    h += '<div class="block"><h3>日主强弱 <small>印比占扶抑总分 ' + st.ratio + '%</small></h3>' +
+      '<div class="gauge"><span class="mark" style="left:' + Math.max(6, Math.min(94, st.ratio)) + '%">' + c.dayGan + c.dayWx + ' · ' + st.label + '</span><div class="zones">' + zones.map(function (z, i) { return '<i style="width:' + z + '%"' + (i === 2 ? ' class="mid"' : '') + '></i>'; }).join('') + '</div><div class="lbl">' + zones.map(function (z, i) { return '<i style="width:' + z + '%">' + zl[i] + '</i>'; }).join('') + '</div></div>' +
+      '<ul class="notes">' + st.notes.map(function (n) { return '<li>' + esc(n) + '</li>'; }).join('') + '</ul></div></div>';
+
+    var X = c.xiji;
+    h += '<div class="cols"><div class="block"><h3>喜用与忌神 <small>扶抑法</small></h3>' +
+      '<div class="xi"><span class="lab">用神</span><span class="w yong ' + WXC[X.yong] + '"><span>' + X.yong + '</span></span><span class="lab">喜</span>' + X.good.slice(1).map(function (w) { return '<span class="w ' + WXC[w] + '">' + w + '</span>'; }).join('') +
+      '<span class="lab" style="margin-left:10px">忌</span>' + X.bad.map(function (w) { return '<span class="w ji ' + WXC[w] + '">' + w + '</span>'; }).join('') + '</div>' +
+      '<p class="prose" style="font-size:13.5px">' + esc(X.text) + (X.tiaohou ? esc(X.tiaohou) + '。' : '') + '</p></div>';
+    h += '<div class="block"><h3>原局干支关系</h3>' + (c.relations.length ? '<div class="chips">' + c.relations.map(function (r) { return '<span class="chip"><em>' + r.type + '</em>' + esc(r.text) + '</span>'; }).join('') + '</div>' : '<p class="hint">四柱之间无明显合冲刑害，格局较为安静。</p>') +
+      '<h3 style="margin-top:22px">神煞</h3>' + (c.shensha.length ? '<ul class="shensha">' + c.shensha.map(function (s) { return '<li><b>' + s.name + '</b><i style="font-style:normal">' + s.where.join('、') + '</i><span>' + s.desc + '</span></li>'; }).join('') + '</ul>' : '<p class="hint">所查八种常用神煞均未入命。</p>') + '</div></div>';
+
+    var nowDy = E.dayunAt(c, NOW_YEAR);
+    h += '<div class="block"><h3>大运 <small>' + (c.yun.forward ? '顺行' : '逆行') + ' · ' + esc(c.yun.startText) + '（' + esc(c.yun.startSolar) + '）· 点击查看该运流年</small></h3><div class="scroller"><div class="dayun">' +
+      c.yun.dayun.map(function (d) {
+        var on = NOW_YEAR >= d.startYear && NOW_YEAR <= d.endYear;
+        return '<button type="button" class="dy' + (on ? ' now' : '') + '" data-year="' + (on ? NOW_YEAR : d.startYear) + '"><span class="a">' + d.startAge + '–' + d.endAge + ' 岁</span><span class="g">' + (d.gz || '起运前') + '</span><span class="s">' + (d.gz ? d.ss + ' <span class="dot k' + E.levelOf(d.score).k + '" title="底色 ' + d.score + '"></span>' : '小运') + '</span><span class="a">' + d.startYear + '–' + d.endYear + '</span></button>';
+      }).join('') + '</div></div>' + legend('圆点为该运底色') + '</div>';
+    $('#view-pan').innerHTML = h;
+  }
+  function legend(extra) { return '<p class="legend" style="margin-top:8px">' + [[5, '顺遂 ≥78'], [4, '向好 66–77'], [3, '平稳 54–65'], [2, '起伏 42–53'], [1, '谨慎 <42']].map(function (x) { return '<span><span class="dot k' + x[0] + '"></span>' + x[1] + '</span>'; }).join('') + (extra ? '<span>' + extra + '</span>' : '') + '</p>'; }
+
+  function renderJiedu() {
+    var T = S.topics, h = '<div class="vh"><div><h2>专题解读</h2>' + who() + '</div><p>年份可点击，跳到该年流年详解</p></div><div class="topics">';
+    T.topics.forEach(function (t) {
+      h += '<article class="topic"><h3>' + t.title + '</h3><p class="lead">' + esc(t.lead) + '</p><ul class="notes prose">' + t.points.map(function (p) { return '<li>' + esc(p) + '</li>'; }).join('') + '</ul>' +
+        '<p class="yt">' + t.yearsTitle + '</p>' + (t.years.length ? '<div class="ychips">' + t.years.map(yearBtn).join('') + '</div>' : '<p class="none">所查年龄段内没有符合条件的年份。</p>') +
+        (t.years2 && t.years2.length ? '<p class="yt">' + t.years2Title + '</p><div class="ychips">' + t.years2.map(yearBtn).join('') + '</div>' : '') +
+        (t.note ? '<p class="note">' + t.note + '</p>' : '') + '</article>';
+    });
+    $('#view-jiedu').innerHTML = h + '</div>';
+  }
+
+  function renderNianfen() {
+    var c = S.chart, T = S.topics, h = '<div class="vh"><div><h2>年份总览</h2>' + who() + '</div><p>虚岁 1–90 · 每根柱为一年 · 横线为 60 分</p></div>';
+    h += '<div class="block"><h3>一生流年指数</h3><div class="scroller"><div class="life">';
+    c.yun.dayun.forEach(function (d) {
+      var ys = T.all.filter(function (o) { return o.year >= d.startYear && o.year <= d.endYear; });
+      if (!ys.length) return;
+      h += '<div class="grp"><div class="bars10">' + ys.map(function (o) { return '<button type="button" tabindex="-1" class="ybar k' + o.level.k + (o.year === NOW_YEAR ? ' cur' : '') + (o.year === S.year ? ' sel' : '') + '" data-year="' + o.year + '" title="' + o.year + ' ' + o.gz + ' ' + o.age + ' 岁　' + o.score + ' ' + o.level.t + '" aria-label="' + o.year + ' 年 ' + o.gz + '，指数 ' + o.score + '"><i style="height:' + o.score + '%"></i></button>'; }).join('') +
+        '</div><div class="gl"><b>' + (d.gz || '起运前') + '</b>' + d.startAge + '–' + Math.min(d.endAge, 90) + ' 岁<br>' + d.startYear + ' 起</div></div>';
+    });
+    h += '</div></div>' + legend() + '</div>';
+    var list = function (arr) { return arr.length ? '<div class="ylist">' + arr.map(function (o) { return '<button type="button" class="yrow k' + o.k + '" data-year="' + o.year + '"><span class="y">' + o.year + '</span><span class="g">' + o.gz + '</span><span class="a">' + o.age + ' 岁</span><span class="sc">' + o.score + '</span><span class="t">' + esc(o.tag || '') + '</span></button>'; }).join('') + '</div>' : '<p class="hint">这一区间内没有。</p>'; };
+    var span = NOW_YEAR + '–' + (NOW_YEAR + 30);
+    h += '<div class="cols"><div class="block"><h3>较顺的年份 <small>' + span + ' 指数最高的几年，宜办要事</small></h3>' + list(T.good) + '</div>' +
+      '<div class="block"><h3>需留意的年份 <small>' + span + ' 指数最低的几年，宜守</small></h3>' + list(T.caution) + '</div></div>';
+    var dyl = function (arr) { return arr.map(function (d) { return d.gz + '运（' + d.startAge + '–' + d.endAge + ' 岁，' + d.startYear + '–' + d.endYear + '，底色 ' + d.score + '）'; }).join('、'); };
+    h += '<div class="block"><h3>大运高低</h3><ul class="notes prose"><li>底色最好的两步运：' + dyl(T.bestDy) + '</li><li>底色最弱的两步运：' + dyl(T.worstDy) + '</li><li>指数由喜忌五行、大运底色与流年对四柱的冲合刑害相加而成，各项加减分在「流年详解」里逐条列出。</li></ul></div>';
+    $('#view-nianfen').innerHTML = h;
+  }
+
+  function renderLiunian() {
+    var c = S.chart, y = S.year, L = E.liunian(c, y), k = 'k' + L.level.k, h = '';
+    var min = c.birthYear, max = c.birthYear + 89;
+    h += '<div class="vh"><div><h2>流年详解</h2>' + who() + '</div><div class="stepper"><button type="button" class="btn small" data-year="' + (y - 1) + '"' + (y <= min ? ' disabled' : '') + '>‹ 上一年</button><label class="lab" for="yr">年份</label><input type="number" id="yr" min="' + min + '" max="' + max + '" value="' + y + '"><button type="button" class="btn small" data-year="' + (y + 1) + '"' + (y >= max ? ' disabled' : '') + '>下一年 ›</button>' + (y !== NOW_YEAR && NOW_YEAR >= min && NOW_YEAR <= max ? '<button type="button" class="btn small" data-year="' + NOW_YEAR + '">回到今年</button>' : '') + '</div></div>';
+    var dy = L.dayun, from = dy ? dy.startYear : c.birthYear, to = dy ? dy.endYear : c.yun.dayun[1] ? c.yun.dayun[1].startYear - 1 : c.birthYear + 9;
+    var dec = S.topics.all.filter(function (o) { return o.year >= from && o.year <= to; });
+    h += '<div class="block"><h3>' + (dy ? dy.gz + '大运 <small>' + dy.ss + ' · ' + dy.startAge + '–' + dy.endAge + ' 岁 · 底色 ' + dy.score + '</small>' : '起运前 <small>小运阶段</small>') + '</h3><div class="scroller"><div class="decade">' +
+      dec.map(function (o) { return '<button type="button" class="dec k' + o.level.k + (o.year === y ? ' sel' : '') + '" data-year="' + o.year + '"><b>' + o.year + '</b><span>' + o.gz + '</span></button>'; }).join('') + '</div></div></div>';
+    h += '<div class="ln-top ' + k + '"><div class="ln-gz">' + wxSpan(L.gan, E.GAN_WX[L.gan]) + wxSpan(L.zhi, E.ZHI_WX[L.zhi]) + '</div><div class="ln-sum">' +
+      '<div class="ln-score"><b>' + L.score + '</b><span class="lv ' + k + '">' + L.level.t + '</span><span>' + y + ' 年 · 虚岁 ' + L.age + ' · 天干' + L.ss + ' · 地支' + L.ssZhi + '</span></div>' +
+      '<div class="meter"><i style="width:' + L.score + '%"></i></div>' +
+      '<div class="chips">' + (L.shensha.length ? L.shensha.map(function (s) { return '<span class="chip"><em>流年逢</em>' + s + '</span>'; }).join('') : '') + '</div></div></div>';
+    var mx = Math.max.apply(null, L.factors.map(function (f) { return Math.abs(f.delta); }).concat([12]));
+    h += '<div class="cols"><div class="block"><h3>指数怎么来的 <small>基准 60 分，逐项加减</small></h3><ul class="factors">' + L.factors.map(function (f) { var w = Math.abs(f.delta) / mx * 50; return '<li><span>' + esc(f.label) + '</span><span class="div"><i class="' + (f.delta > 0 ? 'pos' : 'neg') + '" style="width:' + w + '%"></i></span><span class="v">' + (f.delta > 0 ? '+' : '−') + Math.abs(f.delta) + '</span></li>'; }).join('') + '</ul></div>' +
+      '<div class="block"><h3>流年与命局的冲合</h3>' + (L.relations.length ? '<ul class="rels">' + L.relations.map(function (r) { return '<li><span class="pill">' + r.type + '</span><span>' + esc(r.text) + '</span></li>'; }).join('') + '</ul>' : '<p class="hint">这一年与四柱没有冲、合、刑、害，属于平静的年份。</p>') + '</div></div>';
+    h += '<div class="block"><h3>分项解读</h3><div class="secs">' + L.sections.map(function (s) { return '<div class="sec"><h4>' + s.title + '</h4><p>' + esc(s.text) + '</p></div>'; }).join('') + '</div></div>';
+    h += '<div class="block"><h3>流月 <small>以节气为界，正月从立春起</small></h3><div class="scroller"><table class="months"><thead><tr><th>月</th><th>干支</th><th>十神</th><th>起始</th><th>指数</th><th>备注</th></tr></thead><tbody>' +
+      L.months.map(function (m) { return '<tr class="k' + m.level.k + '"><td>' + m.name + '</td><td class="g">' + m.gz + '</td><td>' + m.ss + '</td><td>' + m.start + '</td><td><span class="mbar"><i style="width:' + m.score + '%"></i></span>' + m.score + ' ' + m.level.t + '</td><td>' + (m.note || '') + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
+    $('#view-liunian').innerHTML = h;
+  }
+
+  function renderProfiles() {
+    var box = $('#profiles');
+    if (!S.profiles.length) { box.innerHTML = '<p class="empty">还没有存档。排盘后点「存入档案」，下次点一下名字即可调出，不必重新输入。</p>'; return; }
+    box.innerHTML = S.profiles.map(function (p) {
+      return '<div class="profile' + (p.id === S.activeId ? ' on' : '') + '"><button type="button" class="load" data-load="' + esc(p.id) + '"><b>' + esc(p.name || '未命名') + '</b><span>' + (p.input.gender === 0 ? '女' : '男') + ' · ' + esc(p.gz || '') + '</span><span>' + esc(inputLine(p.input)) + '</span></button><button type="button" class="del" data-del="' + esc(p.id) + '" aria-label="删除 ' + esc(p.name || '未命名') + '">删除</button></div>';
+    }).join('');
+  }
+  function renderAll() { renderPan(); renderJiedu(); renderNianfen(); renderLiunian(); renderProfiles(); S.fresh = false; }
+
+  function route() {
+    var v = location.hash.replace('#', ''); if (VIEWS.indexOf(v) < 0) v = 'pan';
+    VIEWS.forEach(function (n) { $('#view-' + n).classList.toggle('on', n === v); });
+    $$('.spine nav a').forEach(function (a) { if (a.getAttribute('href') === '#' + v) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+  }
+  function gotoYear(y) {
+    var c = S.chart; y = Math.max(c.birthYear, Math.min(c.birthYear + 89, y));
+    S.year = y; renderLiunian(); renderNianfen();
+    if (location.hash !== '#liunian') location.hash = '#liunian';
+    $('#main').scrollIntoView({ block: 'start' });
+  }
+
+  function copyText() {
+    var c = S.chart, L = E.liunian(c, S.year), t = [];
+    t.push('【八字排盘】' + label(S.input) + '（' + (c.gender ? '男' : '女') + '）');
+    t.push('公历 ' + c.solar + '；农历 ' + c.lunar + '；属' + c.shengxiao);
+    t.push('四柱：' + c.gz.join(' ') + '；日主' + c.dayGan + c.dayWx + '，' + c.strength.label);
+    t.push('十神：' + c.pillars.map(function (p) { return p.name[0] + '干' + p.ss; }).join(' '));
+    t.push('藏干：' + c.pillars.map(function (p) { return p.zhi + '(' + p.hide.map(function (x) { return x.gan; }).join('') + ')'; }).join(' '));
+    t.push('纳音：' + c.pillars.map(function (p) { return p.nayin; }).join(' '));
+    t.push('五行：' + c.wx.map(function (w) { return w.wx + w.pct + '%'; }).join(' '));
+    t.push(c.xiji.text);
+    t.push('大运（' + (c.yun.forward ? '顺' : '逆') + '，' + c.yun.startText + '）：' + c.yun.dayun.filter(function (d) { return d.gz; }).map(function (d) { return d.startAge + '岁' + d.gz; }).join(' '));
+    t.push(S.year + ' 流年 ' + L.gz + '：指数 ' + L.score + '（' + L.level.t + '）');
+    L.sections.forEach(function (s) { t.push('· ' + s.title + '：' + s.text); });
+    t.push('较顺年份：' + S.topics.good.map(function (o) { return o.year; }).join('、'));
+    t.push('需留意年份：' + S.topics.caution.map(function (o) { return o.year; }).join('、'));
+    t.push('（程式化推演，仅供传统文化与娱乐参考）');
+    return t.join('\n');
+  }
+
+  /* ───────── 事件 ───────── */
+  function init() {
+    var h = ''; for (var i = 0; i < 24; i++) h += opt(i, pad(i) + ' 时 · ' + E.ZHI[Math.floor((i + 1) / 2) % 12] + '时'); $('#in-h').innerHTML = h;
+    h = ''; for (i = 0; i < 60; i++) h += opt(i, pad(i) + ' 分'); $('#in-min').innerHTML = h;
+    $('#in-city').innerHTML = CITIES.map(function (c) { return opt(c[0], c[1]); }).join('');
+    Store.init();
+    var boot = function (saved) {
+      var inp = (saved && saved.input) || Store.local('bazi.last') || EXAMPLE;
+      try { fillForm(inp); run(inp); } catch (e) { fillForm(EXAMPLE); run(EXAMPLE); }
+      if (saved && saved.year) { S.year = saved.year; renderLiunian(); renderNianfen(); }
+      route();
+    };
+    var hot = window.claude && window.claude.hot;
+    if (hot && hot.snapshot) hot.snapshot(function () { return { input: S.input, year: S.year }; });
+    if (hot && hot.ready) hot.ready(boot); else boot((hot && hot.data) || {});
+
+    window.addEventListener('hashchange', route);
+    $$('input[name="mode"]').forEach(function (r) { r.addEventListener('change', showMode); });
+    $$('input[name="cal"]').forEach(function (r) { r.addEventListener('change', function () { fillMonthDay(); }); });
+    ['#in-y', '#in-m', '#in-leap'].forEach(function (s) { $(s).addEventListener('change', function () { fillMonthDay(); }); });
+    $('#in-d').addEventListener('change', dstHint);
+    $('#in-city').addEventListener('change', function () { $('#in-lon').value = this.value; });
+    $('#in-lon').addEventListener('input', function () { $('#in-city').value = ''; });
+    ['#p-y', '#p-d'].forEach(function (s) { $(s).addEventListener('change', function () { fillPillarSelects(); }); });
+    ['#p-m', '#p-t', '#in-sect'].forEach(function (s) { $(s).addEventListener('change', function () { if (mode() === 'pillars') fillCands(); }); });
+
+    $('#f').addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      try { $('#err').textContent = ''; run(readForm()); if (location.hash && location.hash !== '#pan') location.hash = '#pan'; if (window.matchMedia('(max-width: 760px)').matches) $('#main').scrollIntoView({ block: 'start' }); }
+      catch (e) { $('#err').textContent = e.message || '无法排盘，请检查输入的日期。'; }
+    });
+    $('#save').addEventListener('click', function () {
+      var inp;
+      try { $('#err').textContent = ''; inp = readForm(); } catch (e) { $('#err').textContent = e.message; return; }
+      if (!inp.name) { $('#err').textContent = '存档前请先填一个称呼，方便之后辨认。'; $('#in-name').focus(); return; }
+      var chart; try { chart = E.compute(inp); } catch (e) { $('#err').textContent = '无法排盘，请检查输入的日期。'; return; }
+      var old = S.profiles.filter(function (p) { return p.name === inp.name; })[0];
+      var rec = { id: old ? old.id : 'p' + Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36), name: inp.name, input: inp, gz: chart.gz.join(' '), savedAt: Date.now() };
+      S.profiles = [rec].concat(S.profiles.filter(function (p) { return p.id !== rec.id; }));
+      Store.save(); run(inp, { keepActive: true }); S.activeId = rec.id; renderProfiles();
+      toast(old ? '已更新「' + inp.name + '」' : '已存入档案「' + inp.name + '」');
+    });
+    $('#profiles').addEventListener('click', function (ev) {
+      var b = ev.target.closest('button'); if (!b) return;
+      if (b.dataset.load) {
+        var p = S.profiles.filter(function (x) { return x.id === b.dataset.load; })[0]; if (!p) return;
+        try { fillForm(p.input); run(p.input, { keepActive: true }); S.activeId = p.id; renderProfiles(); if (window.matchMedia('(max-width: 760px)').matches) $('#main').scrollIntoView({ block: 'start' }); }
+        catch (e) { $('#err').textContent = '这份存档无法读取。'; }
+      } else if (b.dataset.del) {
+        if (!b.classList.contains('sure')) { b.classList.add('sure'); b.textContent = '确认删除'; setTimeout(function () { if (b.isConnected) { b.classList.remove('sure'); b.textContent = '删除'; } }, 3000); return; }
+        S.profiles = S.profiles.filter(function (x) { return x.id !== b.dataset.del; });
+        if (S.activeId === b.dataset.del) S.activeId = null;
+        Store.save(); renderProfiles(); toast('已删除');
+      }
+    });
+    $('#main').addEventListener('click', function (ev) {
+      var b = ev.target.closest('button'); if (!b) return;
+      if (b.dataset.year) { gotoYear(+b.dataset.year); return; }
+      if (b.id === 'copy') {
+        var text = copyText();
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { toast('排盘文字已复制'); }, function () { toast('浏览器拒绝了复制，请手动选取文字'); });
+        else toast('当前环境不支持一键复制');
+      }
+    });
+    $('#main').addEventListener('change', function (ev) { if (ev.target.id === 'yr') { var v = +ev.target.value; if (v) gotoYear(v); } });
+  }
+  init();
+})();
+</script>
+</body>
+</html>
